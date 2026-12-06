@@ -100,7 +100,7 @@
   }
   #scene{position:fixed;inset:0;width:100%;height:100%;display:block;}
 
-  /* ============ INTRO OVERLAY (RESTORED) ============ */
+  /* ============ INTRO OVERLAY ============ */
   #intro{
     position:fixed;inset:0;z-index:200;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -240,7 +240,7 @@
   .screen{
     position:absolute;inset:0;display:none;flex-direction:column;
     pointer-events:auto;overflow-y:auto;overscroll-behavior:contain;
-    padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 18px);
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 30px);
     background:
       radial-gradient(130% 80% at 50% -10%, rgba(38,52,78,.55), rgba(6,9,14,0) 60%),
       linear-gradient(180deg, var(--bg-screen-top) 0%, var(--bg-screen-mid) 55%, var(--bg-screen-bot) 100%);
@@ -314,7 +314,11 @@
   .profile-arrow{color:var(--muted);font-size:16px;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.6);}
 
   /* ============ MENU ============ */
-  .menu-wrap{display:flex;flex-direction:column;justify-content:center;flex:1 1 auto;max-width:460px;width:100%;margin:0 auto;gap:16px;}
+  .menu-wrap{
+    display:flex;flex-direction:column;
+    max-width:460px;width:100%;margin:auto;
+    gap:16px;padding-top:20px;padding-bottom:40px;
+  }
   .menu-buttons{display:flex;flex-direction:column;gap:11px;}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
   .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;}
@@ -1518,8 +1522,8 @@ const provider = new GoogleAuthProvider();
 /* =====================================================================
    0. CONSTANTS & SAVE
    ===================================================================== */
-const SAVE_KEY = 'pisoCupChallenge_v5';
-const LEADERBOARD_KEY = 'pisoCupLeaderboard_v2';
+const SAVE_KEY = 'pisoCupChallenge_v6';
+const LEADERBOARD_KEY = 'pisoCupLeaderboard_v3';
 const DIFFS = ['easy', 'medium', 'hard', 'extreme'];
 const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
@@ -1596,7 +1600,7 @@ function detectInitialQuality() { return IS_MOBILE ? 'low' : 'high'; }
    ===================================================================== */
 function defaultSave() {
   const s = {
-    sound: true, music: true, quality: detectInitialQuality(), theme: 'dark', lastDiff: 'easy',
+    sound: true, music: true, quality: detectInitialQuality(), theme: 'dark', lastDiff: 'easy', lastDaily: 0,
     playerId: 'p_' + Math.random().toString(36).slice(2, 10),
     profile: { name: 'Player', avatar: '🐱', avatarType: 'emoji', hasBanner: false, bannerType: null, hasAvatarImage: false },
     progress: {}, stats: { score: 0, streak: 0, bestStreak: 0, wins: 0, losses: 0, best: 0 }, endless: {},
@@ -1689,12 +1693,20 @@ const Leaderboard = {
   },
   listenGlobal(callback) {
     if (this.globalUnsubscribe) this.globalUnsubscribe();
-    const q = query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(20));
-    this.globalUnsubscribe = onSnapshot(q, (snap) => {
-      const list = [];
-      snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-      callback(list);
-    });
+    try {
+      const q = query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(20));
+      this.globalUnsubscribe = onSnapshot(q, (snap) => {
+        const list = [];
+        snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+        callback(list);
+      }, (error) => {
+        console.error("LB snapshot error:", error);
+        document.getElementById('lbList').innerHTML = '<div class="lb-empty">Unable to load leaderboard.</div>';
+      });
+    } catch (e) {
+      console.error("LB setup error:", e);
+      document.getElementById('lbList').innerHTML = '<div class="lb-empty">Unable to load leaderboard.</div>';
+    }
   }
 };
 
@@ -1870,7 +1882,7 @@ function onResize() { const w=window.innerWidth, h=window.innerHeight, preset=QU
 function updateCamera(t) { const w=window.innerWidth, h=window.innerHeight, aspect=w/h, halfW=2.20, vFov=THREE.MathUtils.degToRad(camera.fov), hFov=2*Math.atan(Math.tan(vFov/2)*aspect); let dist=halfW/Math.tan(hFov/2); dist=THREE.MathUtils.clamp(dist,5.6,11.5); const ang=state.inGame?0:Math.sin(t*0.20)*0.26; const dir=new THREE.Vector3(Math.sin(ang)*0.60,0.90,Math.cos(ang)*0.60).normalize(); camera.position.copy(CAM_TARGET).addScaledVector(dir,dist); camera.lookAt(CAM_TARGET); }
 
 const fpsEl = document.getElementById('fpsOverlay'); let fpsFrames=0, fpsLastTime=performance.now(), lowFpsStreakMs=0, userSetQualityManually=false;
-function updateFps(now) { fpsFrames++; const elapsed=now-fpsLastTime; if (elapsed>=500) { const f=Math.round(fpsFrames*1000/elapsed); fpsFrames=0; fpsLastTime=now; if (fpsEl) { fpsEl.textContent=f+' FPS'; let color='#4ade80', border='rgba(74,222,128,0.35)'; if (f<45) { color='#f43f5e'; border='rgba(244,63,94,0.5)'; } else if (f<55) { color='#fbbf24'; border='rgba(251,191,36,0.4)'; } fpsEl.style.color=color; fpsEl.style.borderColor=border; } if (f<30) lowFpsStreakMs+=elapsed; else lowFpsStreakMs=Math.max(0,lowFpsStreakMs-elapsed*0.5); if (lowFpsStreakMs>3000 && !userSetQualityManually) { const idx=QUALITY_ORDER.indexOf(save.quality); if (idx>0) { save.quality=QUALITY_ORDER[idx-1]; persist(); applyQuality(); refreshToggles(); lowFpsStreakMs=0; } } } }
+function updateFps(now) { fpsFrames++; const elapsed=now-fpsLastTime; if (elapsed>=500) { const f=Math.round(fpsFrames*1000/elapsed); fpsFrames=0; fpsLastTime=now; if (fpsEl) { fpsEl.textContent=f+' FPS'; let color='#4ade80', border='rgba(74,222,128,0.35)'; if (f<45) { color='#f43f5e'; border='rgba(244,63,94,0.5)'; } else if (f<55) { color='#fbbf24'; border='rgba(251,191,36,0.4)'; } fpsEl.style.color=color; fpsEl.style.borderColor=border; } if (f<30) lowFpsStreakMs+=elapsed; else lowFpsStreakMs=Math.max(0,lowFpsStreakMs-elapsed*0.5); if (lowFpsStreakMs>3000 && !userSetQualityManually) { const idx=QUALITY_ORDER.indexOf(save.quality); if (idx>0) { save.quality=QUALITY_ORDER[idx-1]; persist(); applyQuality(); applyCosmetics(); refreshToggles(); lowFpsStreakMs=0; } } } }
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop((now) => { updateFps(now); const t=clock.getElapsedTime(); updateCamera(t); if (cups.length) { const c=cups[state.coinCup]||cups[0]; coin.position.x=c.group.position.x; coin.position.z=c.group.position.z; } if (!state.inGame) { cups.forEach((c,i)=>{ c.group.position.y=Math.sin(t*1.2+i*1.1)*0.012; }); } renderer.render(scene,camera); });
@@ -1947,7 +1959,25 @@ function renderStats() { const s=save.stats; let totalStages=0; DIFFS.forEach(d=
 
 function escapeHTML(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
-function renderLeaderboard() { const tabScore=$('lbTabScore'), tabStreak=$('lbTabStreak'); if(tabScore)tabScore.classList.toggle('active',lbTab==='score'); if(tabStreak)tabStreak.classList.toggle('active',lbTab==='streak'); Leaderboard.listenGlobal((entries)=>{ const list=$('lbList'); if(!entries.length){ list.innerHTML=`<div class="lb-empty"><b>No entries yet.</b><br>Play a round to claim the top spot!</div>`; return; } const sorted = lbTab === 'score' ? [...entries].sort((a,b)=>b.score-a.score) : [...entries].sort((a,b)=>b.bestStreak-a.bestStreak); list.innerHTML=sorted.map((e,i)=>{ const rank=i+1, isYou=e.id===currentUser?.uid, medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'', rankDisplay=medal||rank, primary=lbTab==='score'?e.score:e.bestStreak, primaryLabel=lbTab==='score'?'SCORE':'STREAK', secondary=lbTab==='score'?`🔥 ${e.bestStreak} best streak`:`🏆 ${e.score} score`; return `<div class="lb-row rank-${rank} ${isYou?'is-you':''}"><div class="lb-rank">${rankDisplay}</div><div class="lb-avatar">${e.avatar||'?'}</div><div class="lb-info"><div class="lb-name">${escapeHTML(e.name)}${isYou?'<span class="lb-you-badge">YOU</span>':''}</div><div class="lb-sub">${secondary} · ${e.wins||0} wins</div></div><div class="lb-score"><b>${primary}</b><span>${primaryLabel}</span></div></div>`; }).join(''); }); }
+function renderLeaderboard() { 
+  try {
+    const tabScore=$('lbTabScore'), tabStreak=$('lbTabStreak'); 
+    if(tabScore)tabScore.classList.toggle('active',lbTab==='score'); 
+    if(tabStreak)tabStreak.classList.toggle('active',lbTab==='streak'); 
+    Leaderboard.listenGlobal((entries)=>{ 
+      const list=$('lbList'); 
+      if(!entries.length){ list.innerHTML=`<div class="lb-empty"><b>No entries yet.</b><br>Play a round to claim the top spot!</div>`; return; } 
+      const sorted = lbTab === 'score' ? [...entries].sort((a,b)=>b.score-a.score) : [...entries].sort((a,b)=>b.bestStreak-a.bestStreak); 
+      list.innerHTML=sorted.map((e,i)=>{ 
+        const rank=i+1, isYou=e.id===currentUser?.uid, medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'', rankDisplay=medal||rank, primary=lbTab==='score'?e.score:e.bestStreak, primaryLabel=lbTab==='score'?'SCORE':'STREAK', secondary=lbTab==='score'?`🔥 ${e.bestStreak} best streak`:`🏆 ${e.score} score`; 
+        return `<div class="lb-row rank-${rank} ${isYou?'is-you':''}"><div class="lb-rank">${rankDisplay}</div><div class="lb-avatar">${e.avatar||'?'}</div><div class="lb-info"><div class="lb-name">${escapeHTML(e.name)}${isYou?'<span class="lb-you-badge">YOU</span>':''}</div><div class="lb-sub">${secondary} · ${e.wins||0} wins</div></div><div class="lb-score"><b>${primary}</b><span>${primaryLabel}</span></div></div>`; 
+      }).join(''); 
+    }); 
+  } catch(e) {
+    console.error(e);
+    document.getElementById('lbList').innerHTML = '<div class="lb-empty">Unable to load leaderboard right now.</div>';
+  }
+}
 
 function showResultModal(win, pts) { const icon=$('resultIcon'); icon.className='result-icon '+(win?'win':'lose'); icon.textContent=win?'✓':'✕'; const isEndless=state.mode==='endless', cupNames=['LEFT','CENTER','RIGHT']; $('resultTitle').textContent=win?'CORRECT!':(isEndless?'GAME OVER':'WRONG!'); $('resultText').innerHTML=win?(isEndless?'You tracked it perfectly. Keep going!':'Nice tracking! The coin is yours.'):`The PISO was under the <b>${cupNames[state.coinCup]}</b> cup.`; if(win){ $('resultStats').innerHTML=`<div class="rs"><b>+${pts}</b><span>POINTS</span></div><div class="rs"><b>${isEndless?state.endlessStage-1:state.stage}</b><span>STAGE</span></div><div class="rs"><b>${save.stats.streak}</b><span>STREAK</span></div>`; } else { $('resultStats').innerHTML=isEndless?`<div class="rs"><b>${state.endlessScore}</b><span>SCORE</span></div><div class="rs"><b>${save.endless[state.diff].highScore}</b><span>BEST</span></div><div class="rs"><b>${Math.max(0,state.endlessStage-1)}</b><span>STAGE</span></div>`:`<div class="rs"><b>${save.progress[state.diff]}</b><span>CLEARED</span></div><div class="rs"><b>${save.stats.streak}</b><span>STREAK</span></div><div class="rs"><b>${save.stats.bestStreak}</b><span>BEST</span></div>`; } if(win){ $('btnNext').style.display='block'; $('btnNext').textContent=isEndless?'NEXT ROUND ▶':'NEXT STAGE ▶'; $('btnRetry').style.display='none'; } else { $('btnNext').style.display='none'; $('btnRetry').style.display='block'; $('btnRetry').textContent=isEndless?'PLAY AGAIN':'RETRY STAGE'; } openModal('modal-result'); }
 function showFinalModal() { const m=DIFF_META[state.diff]; $('finalTitle').textContent=m.label+' COMPLETE!'; $('finalText').innerHTML=`You conquered all <b>100 stages</b> of ${m.label}.<br>Endless Mode is now unlocked!`; let totalStages=0; DIFFS.forEach(d=>totalStages+=(save.progress[d]||0)); $('finalStats').innerHTML=`<div class="rs"><b>${save.stats.wins}</b><span>TOTAL WINS</span></div><div class="rs"><b>${totalStages}</b><span>STAGES</span></div><div class="rs"><b>${save.stats.bestStreak}</b><span>BEST STREAK</span></div>`; if(save.sound)Audio.play('unlock'); vibrate([30,60,30,60,60]); openModal('modal-final'); }
@@ -2186,38 +2216,56 @@ canvasEl.addEventListener('pointerdown', e=>{
 }, { passive: true });
 
 function handleAction(act, el) {
-  switch(act) {
-    case 'play': { Audio.resume(); const d=save.lastDiff||'easy', prog=save.progress[d]||0, next=prog>=100?100:prog+1; startGame('stage',d,next); break; }
-    case 'multiplayer': showScreen('screen-mp-lobby'); break;
-    case 'shop': renderShop(); showScreen('screen-shop'); break;
-    case 'profile': openProfile(); break;
-    case 'saveProfile': saveProfile(); break;
-    case 'uploadBanner': $('bannerFileInput').click(); break;
-    case 'removeBanner': removeBanner(); break;
-    case 'uploadAvatar': $('avatarFileInput').click(); break;
-    case 'resetAvatar': pendingAvatarType='emoji'; pendingAvatar=save.profile.avatar||'🐱'; $('editAvatar').innerHTML=pendingAvatar; removeAvatar().then(()=>{ $('editAvatar').innerHTML=pendingAvatar; renderAvatarChoices(); }); break;
-    case 'difficulty': renderDiffList(); showScreen('screen-diff'); break;
-    case 'continue': { const d=el.dataset.diff, prog=save.progress[d]||0, next=prog>=100?100:prog+1; startGame('stage',d,next); break; }
-    case 'stages': { if(el.dataset.diff)stageTabDiff=el.dataset.diff; renderStageGrid(); showScreen('screen-stages'); break; }
-    case 'tab': stageTabDiff=el.dataset.diff; renderStageGrid(); break;
-    case 'playstage': { const locked=el.dataset.locked==='1'; if(locked){ if(save.sound)Audio.play('wrong'); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),340); return; } startGame('stage',el.dataset.diff,parseInt(el.dataset.stage,10)); break; }
-    case 'endless': renderEndless(); showScreen('screen-endless'); break;
-    case 'playendless': { const d=el.dataset.diff; if(!save.endless[d].unlocked)return; startGame('endless',d,1); break; }
-    case 'leaderboard': Leaderboard.submit(); renderLeaderboard(); showScreen('screen-leaderboard'); break;
-    case 'community': openCommunity(); break;
-    case 'tiktok': { const url='https://www.tiktok.com/@furiesshinzu'; window.open(url,'_blank','noopener'); break; }
-    case 'stats': renderStats(); showScreen('screen-stats'); break;
-    case 'settings': refreshToggles(); refreshThemeSwatches(); showScreen('screen-settings'); break;
-    case 'menu': goMenu(); break;
-    case 'pause': pauseGame(); break;
-    case 'resume': resumeGame(); break;
-    case 'restart': restartStage(); break;
-    case 'quit': quitToMenu(); break;
-    case 'sound': save.sound=!save.sound; persist(); refreshToggles(); if(save.sound){Audio.resume();Audio.play('click');} break;
-    case 'music': save.music=!save.music; persist(); refreshToggles(); if(save.music){Audio.resume();Audio.startMusic();} else Audio.stopMusic(); break;
-    case 'quality': { userSetQualityManually=true; lowFpsStreakMs=0; const idx=QUALITY_ORDER.indexOf(save.quality); save.quality=QUALITY_ORDER[(idx+1)%QUALITY_ORDER.length]; persist(); applyQuality(); applyCosmetics(); refreshToggles(); if(save.sound)Audio.play('click'); break; }
-    case 'fullscreen': { const el2=document.documentElement; if(!document.fullscreenElement){ if(el2.requestFullscreen)el2.requestFullscreen().catch(()=>{}); else if(el2.webkitRequestFullscreen)el2.webkitRequestFullscreen(); } else { if(document.exitFullscreen)document.exitFullscreen().catch(()=>{}); else if(document.webkitExitFullscreen)document.webkitExitFullscreen(); } break; }
-    case 'reset': { if(confirm('Reset ALL progress? This cannot be undone.')){ const q=save.quality, theme=save.theme, playerId=save.playerId; save=defaultSave(); save.quality=q; save.theme=theme; save.playerId=playerId; persist(); refreshToggles(); updateMenuFooter(); renderStats(); renderProfileHeader(); applyQuality(); applyTheme(theme); removeBanner(); removeAvatar(); goMenu(); } break; }
+  try {
+    switch(act) {
+      case 'play': { Audio.resume(); const d=save.lastDiff||'easy', prog=save.progress[d]||0, next=prog>=100?100:prog+1; startGame('stage',d,next); break; }
+      case 'multiplayer': showScreen('screen-mp-lobby'); break;
+      case 'shop': renderShop(); showScreen('screen-shop'); break;
+      case 'daily': {
+        const now = Date.now();
+        if (save.lastDaily && now - save.lastDaily < 86400000) {
+          showToast("Already claimed today!", "error");
+        } else {
+          save.lastDaily = now;
+          save.inventory.coins += 100;
+          persist();
+          showToast("+100 Coins claimed!", "success");
+          updateMenuFooter();
+        }
+        break;
+      }
+      case 'profile': openProfile(); break;
+      case 'saveProfile': saveProfile(); break;
+      case 'uploadBanner': $('bannerFileInput').click(); break;
+      case 'removeBanner': removeBanner(); break;
+      case 'uploadAvatar': $('avatarFileInput').click(); break;
+      case 'resetAvatar': pendingAvatarType='emoji'; pendingAvatar=save.profile.avatar||'🐱'; $('editAvatar').innerHTML=pendingAvatar; removeAvatar().then(()=>{ $('editAvatar').innerHTML=pendingAvatar; renderAvatarChoices(); }); break;
+      case 'difficulty': renderDiffList(); showScreen('screen-diff'); break;
+      case 'continue': { const d=el.dataset.diff, prog=save.progress[d]||0, next=prog>=100?100:prog+1; startGame('stage',d,next); break; }
+      case 'stages': { if(el.dataset.diff)stageTabDiff=el.dataset.diff; renderStageGrid(); showScreen('screen-stages'); break; }
+      case 'tab': stageTabDiff=el.dataset.diff; renderStageGrid(); break;
+      case 'playstage': { const locked=el.dataset.locked==='1'; if(locked){ if(save.sound)Audio.play('wrong'); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),340); return; } startGame('stage',el.dataset.diff,parseInt(el.dataset.stage,10)); break; }
+      case 'endless': renderEndless(); showScreen('screen-endless'); break;
+      case 'playendless': { const d=el.dataset.diff; if(!save.endless[d].unlocked)return; startGame('endless',d,1); break; }
+      case 'leaderboard': Leaderboard.submit(); renderLeaderboard(); showScreen('screen-leaderboard'); break;
+      case 'community': showScreen('screen-community'); if (!chatUnsubscribe) initChat(); break;
+      case 'tiktok': { const url='https://www.tiktok.com/@furiesshinzu'; window.open(url,'_blank','noopener'); break; }
+      case 'stats': renderStats(); showScreen('screen-stats'); break;
+      case 'settings': refreshToggles(); refreshThemeSwatches(); showScreen('screen-settings'); break;
+      case 'menu': goMenu(); break;
+      case 'pause': pauseGame(); break;
+      case 'resume': resumeGame(); break;
+      case 'restart': restartStage(); break;
+      case 'quit': quitToMenu(); break;
+      case 'sound': save.sound=!save.sound; persist(); refreshToggles(); if(save.sound){Audio.resume();Audio.play('click');} break;
+      case 'music': save.music=!save.music; persist(); refreshToggles(); if(save.music){Audio.resume();Audio.startMusic();} else Audio.stopMusic(); break;
+      case 'quality': { userSetQualityManually=true; lowFpsStreakMs=0; const idx=QUALITY_ORDER.indexOf(save.quality); save.quality=QUALITY_ORDER[(idx+1)%QUALITY_ORDER.length]; persist(); applyQuality(); applyCosmetics(); refreshToggles(); if(save.sound)Audio.play('click'); break; }
+      case 'fullscreen': { const el2=document.documentElement; if(!document.fullscreenElement){ if(el2.requestFullscreen)el2.requestFullscreen().catch(()=>{}); else if(el2.webkitRequestFullscreen)el2.webkitRequestFullscreen(); } else { if(document.exitFullscreen)document.exitFullscreen().catch(()=>{}); else if(document.webkitExitFullscreen)document.webkitExitFullscreen(); } break; }
+      case 'reset': { if(confirm('Reset ALL progress? This cannot be undone.')){ const q=save.quality, theme=save.theme, playerId=save.playerId; save=defaultSave(); save.quality=q; save.theme=theme; save.playerId=playerId; persist(); refreshToggles(); updateMenuFooter(); renderStats(); renderProfileHeader(); applyQuality(); applyTheme(theme); removeBanner(); removeAvatar(); goMenu(); } break; }
+    }
+  } catch(e) {
+    console.error("Action error:", e);
+    showToast("Something went wrong.", "error");
   }
 }
 
@@ -2290,6 +2338,15 @@ renderLeaderboard();
 
 refreshBanners();
 refreshAvatarImage();
+
+// Daily Reward Button Injection
+const dailyBtn = document.createElement('button');
+dailyBtn.className = 'btn sm';
+dailyBtn.style.marginTop = '10px';
+dailyBtn.textContent = '🎁 CLAIM DAILY REWARD';
+dailyBtn.dataset.act = 'daily';
+dailyBtn.addEventListener('click', () => handleAction('daily', dailyBtn));
+document.getElementById('screen-menu').querySelector('.menu-buttons').appendChild(dailyBtn);
 
 setInterval(() => { if (!state.inGame) updateMenuFooter(); }, 1200);
 </script>
