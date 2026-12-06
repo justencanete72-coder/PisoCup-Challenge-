@@ -414,6 +414,12 @@
     border-color:rgba(255,238,180,.65);
     box-shadow:0 10px 26px rgba(247,190,60,.34), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 8px rgba(160,105,0,.28);
   }
+  .btn.multiplayer{
+    background:linear-gradient(180deg,#ff8a4c,#e65c1e 55%,#b8400a);
+    color:#fff;
+    border-color:rgba(255,180,140,.65);
+    box-shadow:0 10px 26px rgba(255,100,40,.34), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -3px 8px rgba(100,30,0,.28);
+  }
   .btn.theme-btn{
     background:linear-gradient(180deg,rgba(60,60,70,.98),rgba(24,24,30,.98));
     color:#fff;border-color:rgba(255,255,255,.18);
@@ -673,6 +679,34 @@
   }
   .connection-status.offline {
     background:#f43f5e; box-shadow:0 0 8px #f43f5e;
+  }
+
+  /* ============ MULTIPLAYER LOBBY ============ */
+  .mp-lobby {
+    display: flex; flex-direction: column; gap: 12px;
+    max-width: 520px; width: 100%; margin: 0 auto;
+  }
+  .mp-card {
+    background: linear-gradient(160deg, var(--bg-card-top), var(--bg-card-bot));
+    border: 1px solid var(--stroke); border-radius: 20px; padding: 20px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.34);
+    display: flex; flex-direction: column; gap: 12px;
+    text-align: center;
+  }
+  .mp-title { font-size: 20px; font-weight: 900; letter-spacing: 1px; color: #fff; }
+  .mp-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .mp-input {
+    width: 100%; padding: 14px; border-radius: 14px;
+    background: var(--bg-input); border: 1px solid var(--stroke);
+    color: #fff; font-size: 18px; font-weight: 800; text-align: center;
+    letter-spacing: 4px; text-transform: uppercase; outline: none;
+  }
+  .mp-input:focus { border-color: var(--gold); }
+  .mp-code-display {
+    font-size: 36px; font-weight: 900; letter-spacing: 6px; color: var(--gold);
+    padding: 14px; background: rgba(255,212,94,.1);
+    border: 1px dashed var(--gold); border-radius: 14px;
+    margin: 10px 0;
   }
 
   /* ============ LEADERBOARD ============ */
@@ -1175,6 +1209,7 @@
       </div>
       <div class="menu-buttons">
         <button class="btn primary big" data-act="play">▶ PLAY GAME</button>
+        <button class="btn multiplayer" data-act="multiplayer">⚔️ 1V1 MULTIPLAYER</button>
         <button class="btn" data-act="difficulty">SELECT DIFFICULTY</button>
         <button class="btn" data-act="stages">STAGE SELECT</button>
         <button class="btn" data-act="endless">∞ ENDLESS MODE</button>
@@ -1187,6 +1222,54 @@
       </div>
       <div class="menu-foot"><span id="menuScore">Score 0</span> · <span id="menuWins">0 Wins</span> · <span id="menuStages">0/400 Stages</span></div>
     </div>
+  </section>
+
+  <!-- ================= MULTIPLAYER LOBBY ================= -->
+  <section id="screen-mp-lobby" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-act="menu">←</button>
+      <h2>Multiplayer</h2>
+      <div style="width:46px"></div>
+    </header>
+    <div class="mp-lobby">
+      
+      <!-- Create Room -->
+      <div class="mp-card">
+        <div class="mp-title">Host a Match</div>
+        <div class="mp-desc">Create a room and share the code with a friend.</div>
+        <button class="btn primary" id="btnCreateRoom">CREATE ROOM</button>
+        <div id="roomCreatedArea" style="display:none; margin-top:10px;">
+          <div class="mp-desc">Share this code:</div>
+          <div class="mp-code-display" id="roomCodeDisplay">------</div>
+          <button class="btn ghost sm" id="btnCopyCode">COPY CODE</button>
+        </div>
+      </div>
+
+      <!-- Join Room -->
+      <div class="mp-card">
+        <div class="mp-title">Join a Match</div>
+        <div class="mp-desc">Enter the 6-digit code from your friend.</div>
+        <input type="text" id="joinRoomCode" class="mp-input" maxlength="6" placeholder="XXXXXX">
+        <button class="btn primary" id="btnJoinRoom">JOIN ROOM</button>
+      </div>
+
+      <button class="btn ghost" data-act="menu" style="margin-top:10px;">← BACK TO MENU</button>
+    </div>
+  </section>
+
+  <!-- ================= MULTIPLAYER GAME ================= -->
+  <section id="screen-mp-game" class="screen">
+    <div class="hud" id="hud-mp">
+      <div class="hud-top">
+        <button class="icon-btn" id="btnLeaveMp">←</button>
+        <div class="hud-mid">
+          <div class="hud-stage" id="mpStatus">Waiting for opponent...</div>
+        </div>
+        <div class="hud-score" id="mpScoreDisplay">0 - 0</div>
+      </div>
+      <div class="prompt" id="mpPrompt"></div>
+    </div>
+    <!-- The 3D scene is reused here, so no extra HTML needed for cups -->
   </section>
 
   <!-- ================= PROFILE ================= -->
@@ -1469,7 +1552,7 @@
 import * as THREE from 'three';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, addDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, addDoc, onSnapshot, query, orderBy, limit, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // ==========================================
 // FIREBASE CONFIGURATION
@@ -1664,7 +1747,6 @@ onAuthStateChanged(auth, async (user) => {
     currentUserData = null;
   }
   updateUIBasedOnAuth();
-  // Update chat input state based on auth
   const chatInput = document.getElementById('chatInput');
   if (chatInput) {
     chatInput.disabled = !currentUser;
@@ -2128,7 +2210,7 @@ const screens = {};
 document.querySelectorAll('.screen').forEach(el => { screens[el.id] = el; });
 const modals = document.querySelectorAll('.modal');
 
-function showScreen(id) { Object.keys(screens).forEach(k=>screens[k].classList.remove('active')); if(id && screens[id])screens[id].classList.add('active'); state.inGame=(id==='screen-game'); }
+function showScreen(id) { Object.keys(screens).forEach(k=>screens[k].classList.remove('active')); if(id && screens[id])screens[id].classList.add('active'); state.inGame=(id==='screen-game'||id==='screen-mp-game'); }
 function hideModals() { modals.forEach(m=>m.classList.remove('active')); }
 function openModal(id) { const m=$(id); if(m)m.classList.add('active'); }
 function setPrompt(text, show) { const el=$('prompt'); if(!text){el.classList.remove('show');return;} el.textContent=text; el.classList.toggle('show',!!show); el.classList.toggle('gold',true); }
@@ -2269,17 +2351,238 @@ function openCommunity() {
 }
 
 /* =====================================================================
-   10. INPUT & ROUTER
+   10. MULTIPLAYER LOGIC
+   ===================================================================== */
+let currentRoomId = null;
+let roomUnsubscribe = null;
+let isHost = false;
+let mpState = { hostScore: 0, guestScore: 0, turn: 'host' }; // For tracking locally
+
+function generateRoomCode() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+async function createRoom() {
+  if (!currentUser) { showToast("Login to play multiplayer", "error"); return; }
+  const code = generateRoomCode();
+  isHost = true;
+  currentRoomId = code;
+
+  try {
+    await setDoc(doc(db, "rooms", code), {
+      hostId: currentUser.uid,
+      hostName: save.profile.name || "Host",
+      guestId: null,
+      status: 'waiting',
+      createdAt: serverTimestamp()
+    });
+
+    document.getElementById('roomCodeDisplay').textContent = code;
+    document.getElementById('roomCreatedArea').style.display = 'block';
+    document.getElementById('btnCreateRoom').style.display = 'none';
+    showToast("Room created! Waiting for opponent...", "success");
+    
+    listenToRoom(code);
+  } catch (e) {
+    showToast("Error creating room: " + e.message, "error");
+  }
+}
+
+async function joinRoom(code) {
+  if (!currentUser) { showToast("Login to play multiplayer", "error"); return; }
+  if (code.length !== 6) { showToast("Enter a 6-digit code", "error"); return; }
+  
+  try {
+    const roomRef = doc(db, "rooms", code);
+    const roomSnap = await getDoc(roomRef);
+    
+    if (!roomSnap.exists()) {
+      showToast("Room not found!", "error");
+      return;
+    }
+    
+    const data = roomSnap.data();
+    if (data.guestId) {
+      showToast("Room is already full!", "error");
+      return;
+    }
+    
+    isHost = false;
+    currentRoomId = code;
+    
+    await updateDoc(roomRef, {
+      guestId: currentUser.uid,
+      guestName: save.profile.name || "Guest",
+      status: 'ready'
+    });
+
+    showToast("Joined room!", "success");
+    listenToRoom(code);
+  } catch (e) {
+    showToast("Error joining: " + e.message, "error");
+  }
+}
+
+function listenToRoom(code) {
+  if (roomUnsubscribe) roomUnsubscribe();
+  
+  roomUnsubscribe = onSnapshot(doc(db, "rooms", code), (docSnap) => {
+    if (!docSnap.exists()) return;
+    const data = docSnap.data();
+    
+    if (data.status === 'ready' && data.guestId) {
+      // Start game
+      showScreen('screen-mp-game');
+      document.getElementById('mpStatus').textContent = "Both players ready! Starting...";
+      
+      // For now, let's just show a "Pass and Play" mode where both players take turns locally
+      // In a real multiplayer, we would use the database state to sync turns
+      setTimeout(() => {
+        startLocalMPRound(data.hostName, data.guestName);
+      }, 1000);
+    }
+  });
+}
+
+function startLocalMPRound(hostName, guestName) {
+  document.getElementById('mpStatus').textContent = `${hostName} vs ${guestName} | First to 5`;
+  document.getElementById('mpScoreDisplay').textContent = `${mpState.hostScore} - ${mpState.guestScore}`;
+  
+  // For now, we just start a normal round and see who taps first locally
+  // In the next update, we'll sync the taps via Firebase
+  startRoundMP();
+}
+
+async function startRoundMP() {
+  // We'll reuse the standard round logic but hook the result differently
+  // This is a simplified local version to show the UI is working
+  const token = ++runToken;
+  paused = false;
+  
+  await resetCupsToHome();
+  if (token !== runToken) return;
+  
+  state.coinCup = Math.floor(Math.random() * 3);
+  coin.position.set(SLOT_X[state.coinCup], COIN_Y, 0);
+  coin.rotation.set(0, 0, 0);
+  coin.scale.set(1, 1, 1);
+  
+  const cfg = getConfig('medium', 1); // Fixed medium difficulty for MP
+  
+  state.phase = 'preview';
+  setPromptMP('👀 Watch where the PISO is!', true);
+  await wait(200);
+  if (token !== runToken) return;
+  await previewCoin(cfg.previewMs);
+  if (token !== runToken) return;
+  
+  state.phase = 'shuffling';
+  setPromptMP('👁 Follow the cup!', true);
+  await wait(160);
+  if (token !== runToken) return;
+  await runShuffle(cfg, token);
+  if (token !== runToken) return;
+  
+  state.phase = 'choose';
+  setPromptMP('👇 Tap the correct cup!', true);
+  vibrate(18);
+}
+
+function setPromptMP(text, show) {
+  const el = document.getElementById('mpPrompt');
+  if (!el) return;
+  if (!text) { el.classList.remove('show'); return; }
+  el.textContent = text;
+  el.classList.toggle('show', !!show);
+  el.classList.toggle('gold', true);
+}
+
+async function chooseCupMP(idx) {
+  if (state.phase !== 'choose') return;
+  state.phase = 'reveal';
+  setPromptMP('', false);
+  
+  const correct = (idx === state.coinCup);
+  vibrate(correct ? [16, 40, 16] : 60);
+  
+  // Simplified reveal for MP
+  const chosenCup = cups[idx];
+  const coinCup = cups[state.coinCup];
+  
+  await animate(300, t => {
+    chosenCup.group.position.y = 0.90 * easeOut(t);
+    chosenCup.group.rotation.x = -0.16 * easeOut(t);
+  });
+  
+  if (correct) {
+    if (save.sound) Audio.play('correct');
+    await animate(500, t => {
+      const e = easeOut(t);
+      coin.position.y = COIN_Y + 1.10 * e;
+    });
+    coin.position.y = COIN_Y + 1.10;
+    mpState.hostScore++; // Assume host point for now
+  } else {
+    if (save.sound) Audio.play('wrong');
+    mpState.guestScore++;
+  }
+  
+  document.getElementById('mpScoreDisplay').textContent = `${mpState.hostScore} - ${mpState.guestScore}`;
+  
+  if (mpState.hostScore >= 5 || mpState.guestScore >= 5) {
+    const winner = mpState.hostScore >= 5 ? "Host" : "Guest";
+    showToast(`${winner} wins the match!`, "success");
+    setTimeout(() => { leaveMp(); }, 2000);
+  } else {
+    setTimeout(() => { startRoundMP(); }, 1000);
+  }
+}
+
+function leaveMp() {
+  if (roomUnsubscribe) roomUnsubscribe();
+  if (currentRoomId) {
+    deleteDoc(doc(db, "rooms", currentRoomId)).catch(() => {});
+  }
+  currentRoomId = null;
+  roomUnsubscribe = null;
+  mpState = { hostScore: 0, guestScore: 0, turn: 'host' };
+  goMenu();
+}
+
+/* =====================================================================
+   11. INPUT & ROUTER
    ===================================================================== */
 const pointerNdc = new THREE.Vector2();
 const raycaster = new THREE.Raycaster();
 function findCupIndexFromObject(obj) { let o=obj; while(o){ const idx=cups.findIndex(c=>c.group===o); if(idx>=0)return idx; o=o.parent; } return -1; }
 function pickNearestCup(clientX, clientY) { const rect=canvasEl.getBoundingClientRect(); let best=-1,bestDist=Infinity; cups.forEach((c,i)=>{ const p=new THREE.Vector3(SLOT_X[c.slot],0.5,0); p.project(camera); const sx=(p.x*0.5+0.5)*rect.width+rect.left, sy=(-p.y*0.5+0.5)*rect.height+rect.top, d=Math.hypot(sx-clientX,sy-clientY); if(d<bestDist){bestDist=d;best=i;} }); const threshold=Math.max(rect.width*0.34,120); return bestDist<=threshold?best:-1; }
-canvasEl.addEventListener('pointerdown', e=>{ Audio.resume(); if(state.phase!=='choose')return; const rect=canvasEl.getBoundingClientRect(); pointerNdc.x=((e.clientX-rect.left)/rect.width)*2-1; pointerNdc.y=-((e.clientY-rect.top)/rect.height)*2+1; raycaster.setFromCamera(pointerNdc,camera); const meshes=[]; cups.forEach(c=>c.group.traverse(o=>{ if(o.isMesh&&o!==c.group.userData.shadowBlob)meshes.push(o); })); const hits=raycaster.intersectObjects(meshes,false); let idx=-1; if(hits.length)idx=findCupIndexFromObject(hits[0].object); if(idx<0)idx=pickNearestCup(e.clientX,e.clientY); if(idx>=0)chooseCup(idx); }, { passive: true });
+canvasEl.addEventListener('pointerdown', e=>{ 
+  Audio.resume(); 
+  if(state.phase!=='choose')return; 
+  const rect=canvasEl.getBoundingClientRect(); 
+  pointerNdc.x=((e.clientX-rect.left)/rect.width)*2-1; 
+  pointerNdc.y=-((e.clientY-rect.top)/rect.height)*2+1; 
+  raycaster.setFromCamera(pointerNdc,camera); 
+  const meshes=[]; 
+  cups.forEach(c=>c.group.traverse(o=>{ if(o.isMesh&&o!==c.group.userData.shadowBlob)meshes.push(o); })); 
+  const hits=raycaster.intersectObjects(meshes,false); 
+  let idx=-1; 
+  if(hits.length)idx=findCupIndexFromObject(hits[0].object); 
+  if(idx<0)idx=pickNearestCup(e.clientX,e.clientY); 
+  
+  if(idx>=0) {
+    if (screens['screen-mp-game'].classList.contains('active')) {
+      chooseCupMP(idx);
+    } else {
+      chooseCup(idx);
+    }
+  }
+}, { passive: true });
 
 function handleAction(act, el) {
   switch(act) {
     case 'play': { Audio.resume(); const d=save.lastDiff||'easy', prog=save.progress[d]||0, next=prog>=100?100:prog+1; startGame('stage',d,next); break; }
+    case 'multiplayer': showScreen('screen-mp-lobby'); break;
     case 'profile': openProfile(); break;
     case 'saveProfile': saveProfile(); break;
     case 'uploadBanner': $('bannerFileInput').click(); break;
@@ -2298,7 +2601,7 @@ function handleAction(act, el) {
     case 'tiktok': { const url='https://www.tiktok.com/@furiesshinzu'; const win=window.open(url,'_blank','noopener'); if(!win)showToast('Follow @FuriesShinzu on TikTok!','success'); break; }
     case 'stats': renderStats(); showScreen('screen-stats'); break;
     case 'settings': refreshToggles(); refreshThemeSwatches(); showScreen('screen-settings'); break;
-    case 'menu': goMenu(); break;
+    case 'menu': leaveMp(); break;
     case 'pause': pauseGame(); break;
     case 'resume': resumeGame(); break;
     case 'restart': restartStage(); break;
@@ -2329,6 +2632,18 @@ document.addEventListener('click', e => {
   handleAction(el.dataset.act, el);
 }, { passive: true });
 
+// Multiplayer Buttons
+document.getElementById('btnCreateRoom')?.addEventListener('click', createRoom);
+document.getElementById('btnJoinRoom')?.addEventListener('click', () => {
+  const code = document.getElementById('joinRoomCode').value.trim();
+  joinRoom(code);
+});
+document.getElementById('btnCopyCode')?.addEventListener('click', () => {
+  const code = document.getElementById('roomCodeDisplay').textContent;
+  navigator.clipboard.writeText(code).then(() => showToast("Code copied!", "success"));
+});
+document.getElementById('btnLeaveMp')?.addEventListener('click', leaveMp);
+
 const bannerFileInput = document.getElementById('bannerFileInput');
 if (bannerFileInput) bannerFileInput.addEventListener('change', async (e) => { const file = e.target.files && e.target.files[0]; if (!file) return; await handleBannerUpload(file); e.target.value = ''; });
 const avatarFileInput = document.getElementById('avatarFileInput');
@@ -2347,7 +2662,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 ['pointerdown','touchstart','keydown'].forEach(ev => { window.addEventListener(ev, () => Audio.resume(), { once: true, passive: true }); });
 
 /* =====================================================================
-   11. BOOT
+   12. BOOT
    ===================================================================== */
 let introDone = false;
 function dismissIntro() { if(introDone)return; introDone=true; const intro=document.getElementById('intro'); intro.classList.add('gone'); setTimeout(()=>{ intro.style.display='none'; }, 950); Audio.resume(); }
