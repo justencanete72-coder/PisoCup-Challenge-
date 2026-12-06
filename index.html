@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#05070a" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes">
 <title>Piso Cup Challenge</title>
 <link rel="manifest" href="/manifest.json" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -99,7 +100,8 @@
   body.theme-bw .profile-edit-avatar,
   body.theme-bw .avatar-choice,
   body.theme-bw .game-info-icon,
-  body.theme-bw .lb-avatar{
+  body.theme-bw .lb-avatar,
+  body.theme-bw .chat-avatar{
     background:radial-gradient(circle at 34% 28%, #ffffff, #d0d0d0 45%, #8a8a8a 78%);
     color:#0a0a0a;
   }
@@ -595,31 +597,76 @@
   .community-desc{font-size:12.5px;color:#b8c4d6;line-height:1.6;letter-spacing:.2px;}
   .community-desc b{color:#a8c4ff;font-weight:800;}
 
-  .community-card{
+  /* ============ CHAT ============ */
+  .chat-container{
+    display:flex;flex-direction:column;
+    height: 60vh; /* Adjust based on screen */
     background:linear-gradient(160deg, var(--bg-card-top), var(--bg-card-bot));
-    border:1px solid var(--stroke);border-radius:18px;padding:14px 16px;
+    border:1px solid var(--stroke);border-radius:20px;
+    overflow:hidden;
     box-shadow:0 10px 26px rgba(0,0,0,.34);
-    display:flex;flex-direction:column;gap:8px;
+    margin-top:10px;
   }
-  .community-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-  .community-card-title{font-size:13px;font-weight:800;letter-spacing:.6px;color:#fff;text-transform:uppercase;}
-  .community-card-status{
-    font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 9px;border-radius:99px;
-    background:rgba(255,200,80,.12);border:1px solid rgba(255,200,80,.35);color:#ffd45e;
-    text-transform:uppercase;
+  .chat-header{
+    padding:12px 16px;background:rgba(0,0,0,.2);
+    border-bottom:1px solid var(--stroke);
+    display:flex;align-items:center;justify-content:space-between;
   }
-  .community-card-status.soon{background:rgba(120,160,255,.12);border-color:rgba(120,160,255,.4);color:#a8c4ff;}
-  .community-card-status.live{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.45);color:#6ee7b7;}
-  .community-card-body{font-size:12.5px;color:var(--muted);line-height:1.55;letter-spacing:.2px;}
-  .community-card-body b{color:#cdd8ea;font-weight:800;}
-
-  .community-notice{
-    font-size:11.5px;color:#8b98ad;text-align:center;line-height:1.6;
-    padding:10px 12px;border-radius:12px;
-    background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.10);
-    letter-spacing:.2px;
+  .chat-header span{font-weight:800;font-size:14px;color:#fff;}
+  .chat-messages{
+    flex:1;overflow-y:auto;padding:14px 16px;
+    display:flex;flex-direction:column;gap:10px;
+    scroll-behavior:smooth;
   }
-  .community-notice b{color:#ffd45e;font-weight:800;}
+  .chat-message{
+    display:flex;gap:8px;max-width:85%;
+  }
+  .chat-message.mine{ align-self:flex-end; flex-direction:row-reverse; }
+  .chat-avatar{
+    width:32px;height:32px;border-radius:50%;flex:0 0 32px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:900;color:#1a1206;
+    background:radial-gradient(circle at 34% 28%, #fff3c4, #ffd45e 45%, #d8a223 78%);
+    border:1px solid rgba(255,240,190,.4);
+    overflow:hidden;
+  }
+  .chat-bubble{
+    background:rgba(255,255,255,.08);
+    padding:8px 12px;border-radius:14px;
+    border-bottom-left-radius:4px;
+    position:relative;
+  }
+  .chat-message.mine .chat-bubble{
+    background:rgba(255,212,94,.18);
+    border-bottom-left-radius:14px;
+    border-bottom-right-radius:4px;
+  }
+  .chat-name{
+    font-size:10px;font-weight:800;color:var(--muted);
+    margin-bottom:2px;display:flex;align-items:center;gap:4px;
+  }
+  .chat-text{font-size:13px;color:#eaf0f9;line-height:1.4;word-break:break-word;}
+  .chat-time{font-size:9px;color:var(--muted);margin-top:4px;text-align:right;opacity:.7;}
+  .chat-input-area{
+    padding:10px 14px;background:rgba(0,0,0,.2);
+    border-top:1px solid var(--stroke);
+    display:flex;gap:8px;align-items:center;
+  }
+  .chat-input{
+    flex:1;background:var(--bg-input);
+    border:1px solid var(--stroke);border-radius:99px;
+    padding:10px 16px;color:#fff;font-size:14px;font-family:inherit;
+    outline:none;
+  }
+  .chat-input:focus{border-color:rgba(255,212,94,.6);}
+  .chat-send{
+    width:38px;height:38px;border-radius:50%;flex:0 0 38px;
+    background:linear-gradient(180deg,#ffe083,#f5b81e);
+    border:none;color:#2a1e02;font-size:16px;font-weight:900;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 10px rgba(247,190,60,.3);
+  }
+  .chat-send:active{transform:scale(.92);}
 
   /* ============ LEADERBOARD ============ */
   .lb-tabs{
@@ -852,6 +899,42 @@
     font-weight:800;font-size:13px;letter-spacing:.5px;color:#ffcf8a;
   }
 
+  /* ============ VERIFIED BADGE & ROLE TAG ============ */
+  .verified-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    background: #3b82f6; /* Blue color */
+    color: white;
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 900;
+    margin-left: 4px;
+    vertical-align: middle;
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+  }
+  .role-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    margin-left: 4px;
+    vertical-align: middle;
+    text-transform: uppercase;
+  }
+  .role-owner {
+    background: #ef4444; /* Red color */
+    color: white;
+    border: 1px solid rgba(255,255,255,0.4);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+  }
+
   /* ============ BIG STREAK POPUP ============ */
   .streak-big{
     position:fixed;
@@ -1004,42 +1087,6 @@
     width:32px;
   }
   @keyframes pipPop{0%{transform:scale(1);}45%{transform:scale(1.55);}100%{transform:scale(1);}}
-
-  /* ============ VERIFIED BADGE & ROLE TAG ============ */
-  .verified-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    background: #3b82f6; /* Blue color */
-    color: white;
-    border-radius: 50%;
-    font-size: 12px;
-    font-weight: 900;
-    margin-left: 6px;
-    vertical-align: middle;
-    box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
-  }
-  .role-tag {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2px 8px;
-    border-radius: 99px;
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: 1px;
-    margin-left: 6px;
-    vertical-align: middle;
-    text-transform: uppercase;
-  }
-  .role-owner {
-    background: #ef4444; /* Red color */
-    color: white;
-    border: 1px solid rgba(255,255,255,0.4);
-    box-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
-  }
 
   @media (max-width:380px){
     .brand-title{font-size:27px;}
@@ -1243,14 +1290,30 @@
       <h2>Community</h2>
       <div style="width:46px"></div>
     </header>
-    <div class="diff-list">
-      <div class="community-hero">
+    <div class="diff-list" style="flex:1;display:flex;flex-direction:column;">
+      
+      <!-- CHAT SYSTEM -->
+      <div class="chat-container">
+        <div class="chat-header">
+          <span>💬 Global Chat</span>
+          <span class="community-badge" style="font-size:8px; padding:2px 6px;">LIVE</span>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <!-- Messages will be injected here -->
+          <div style="text-align:center;color:var(--muted);font-size:12px;padding:20px;">Loading messages...</div>
+        </div>
+        <div class="chat-input-area">
+          <input type="text" id="chatInput" class="chat-input" placeholder="Type a message..." maxlength="200">
+          <button id="chatSendBtn" class="chat-send">➤</button>
+        </div>
+      </div>
+
+      <div class="community-hero" style="margin-top:10px;">
         <div class="community-title">
-          👥 Player Hub <span class="community-badge">Coming Soon</span>
+          👥 Follow Us
         </div>
         <div class="community-desc">
-          Connect with other <b>Piso Cup Challenge</b> players, share your best streaks,
-          and get notified when <b>multiplayer mode</b> launches.
+          Get the latest updates and feature announcements!
         </div>
         <button class="btn tiktok" data-act="tiktok">
           <span class="tt-icon">♪</span>
@@ -1258,36 +1321,7 @@
         </button>
       </div>
 
-      <div class="community-card">
-        <div class="community-card-head">
-          <span class="community-card-title">💬 Chat & Status</span>
-          <span class="community-card-status soon">In Development</span>
-        </div>
-        <div class="community-card-body">
-          Chat rooms, player status, and live updates are <b>currently being prepared</b>.
-          This section will house real-time multiplayer matchmaking and player-to-player
-          messaging in a future update.
-        </div>
-      </div>
-
-      <div class="community-card">
-        <div class="community-card-head">
-          <span class="community-card-title">🏆 Online Leaderboards</span>
-          <span class="community-card-status soon">Coming Soon</span>
-        </div>
-        <div class="community-card-body">
-          Global and regional online rankings for <b>Endless Mode</b> and <b>Best Streak</b>
-          will appear here once multiplayer infrastructure is live. Meanwhile, check your
-          <b>local offline leaderboard</b> in the main menu!
-        </div>
-      </div>
-
-      <div class="community-notice">
-        📌 <b>Standby mode</b> — this community area is a placeholder while multiplayer
-        is being built. Follow the TikTok account above to be notified first!
-      </div>
-
-      <button class="btn ghost" data-act="menu">← BACK TO MENU</button>
+      <button class="btn ghost" data-act="menu" style="margin-top:10px;">← BACK TO MENU</button>
     </div>
   </section>
 
@@ -1425,7 +1459,7 @@
 import * as THREE from 'three';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, addDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // ==========================================
 // FIREBASE CONFIGURATION
@@ -1620,6 +1654,12 @@ onAuthStateChanged(auth, async (user) => {
     currentUserData = null;
   }
   updateUIBasedOnAuth();
+  // Update chat input state based on auth
+  const chatInput = document.getElementById('chatInput');
+  if (chatInput) {
+    chatInput.disabled = !currentUser;
+    chatInput.placeholder = currentUser ? "Type a message..." : "Login to chat...";
+  }
 });
 
 function updateUIBasedOnAuth() {
@@ -2111,7 +2151,111 @@ function restartStage() { paused=false; hideModals(); startRound(); }
 function quitToMenu() { goMenu(); }
 
 /* =====================================================================
-   9. INPUT & ROUTER
+   9. CHAT SYSTEM
+   ===================================================================== */
+let chatUnsubscribe = null;
+
+function initChat() {
+  const messagesEl = document.getElementById('chatMessages');
+  const inputEl = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('chatSendBtn');
+
+  if (!messagesEl || !inputEl || !sendBtn) return;
+
+  // Real-time listener
+  if (chatUnsubscribe) chatUnsubscribe();
+  const q = query(collection(db, "messages"), orderBy("createdAt", "asc"), limit(100));
+  
+  chatUnsubscribe = onSnapshot(q, (snapshot) => {
+    messagesEl.innerHTML = '';
+    if (snapshot.empty) {
+      messagesEl.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px;">No messages yet. Say hello! 👋</div>`;
+      return;
+    }
+    
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      const isMine = currentUser && data.uid === currentUser.uid;
+      
+      // Get badge HTML from global function
+      let badgeHTML = "";
+      if (data.role === 'owner') {
+        badgeHTML = `<span class="verified-badge" title="Verified" style="width:12px;height:12px;font-size:8px;">✓</span> <span class="role-tag role-owner" style="font-size:6px;padding:1px 4px;">DEV</span>`;
+      } else if (data.verified) {
+        badgeHTML = `<span class="verified-badge" title="Verified" style="width:12px;height:12px;font-size:8px;">✓</span>`;
+      }
+
+      const timeStr = data.createdAt ? new Date(data.createdAt.toMillis()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '';
+      
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `chat-message ${isMine ? 'mine' : ''}`;
+      msgDiv.innerHTML = `
+        <div class="chat-avatar">${data.avatar || '?'}</div>
+        <div>
+          <div class="chat-name">${escapeHTML(data.name)} ${badgeHTML}</div>
+          <div class="chat-bubble">
+            <div class="chat-text">${escapeHTML(data.text)}</div>
+            <div class="chat-time">${timeStr}</div>
+          </div>
+        </div>
+      `;
+      messagesEl.appendChild(msgDiv);
+    });
+    
+    // Auto-scroll to bottom
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }, (error) => {
+    console.error("Chat error:", error);
+    messagesEl.innerHTML = `<div style="text-align:center;color:var(--red);font-size:12px;padding:20px;">Error loading messages. Check permissions.</div>`;
+  });
+
+  // Send message
+  sendBtn.onclick = async () => {
+    if (!currentUser) {
+      showToast("Please login to chat!", "error");
+      return;
+    }
+    const text = inputEl.value.trim();
+    if (!text) return;
+    
+    inputEl.value = '';
+    inputEl.disabled = true;
+    
+    try {
+      await addDoc(collection(db, "messages"), {
+        uid: currentUser.uid,
+        name: save.profile.name || currentUser.displayName || "Player",
+        avatar: save.profile.avatar || "🐱",
+        role: currentUserData?.role || "player",
+        verified: currentUserData?.verified || false,
+        text: text,
+        createdAt: serverTimestamp()
+      });
+    } catch (e) {
+      console.error("Send error:", e);
+      showToast("Failed to send. Check rules.", "error");
+    } finally {
+      inputEl.disabled = false;
+      inputEl.focus();
+    }
+  };
+
+  // Enter key
+  inputEl.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendBtn.click();
+  });
+}
+
+// Initialize chat when community screen opens
+function openCommunity() {
+  showScreen('screen-community');
+  if (!chatUnsubscribe) {
+    initChat();
+  }
+}
+
+/* =====================================================================
+   10. INPUT & ROUTER
    ===================================================================== */
 const pointerNdc = new THREE.Vector2();
 const raycaster = new THREE.Raycaster();
@@ -2136,7 +2280,7 @@ function handleAction(act, el) {
     case 'endless': renderEndless(); showScreen('screen-endless'); break;
     case 'playendless': { const d=el.dataset.diff; if(!save.endless[d].unlocked)return; startGame('endless',d,1); break; }
     case 'leaderboard': Leaderboard.submit(); renderLeaderboard(); showScreen('screen-leaderboard'); break;
-    case 'community': showScreen('screen-community'); break;
+    case 'community': openCommunity(); break;
     case 'tiktok': { const url='https://www.tiktok.com/@furiesshinzu'; const win=window.open(url,'_blank','noopener'); if(!win)showToast('Follow @FuriesShinzu on TikTok!','success'); break; }
     case 'stats': renderStats(); showScreen('screen-stats'); break;
     case 'settings': refreshToggles(); refreshThemeSwatches(); showScreen('screen-settings'); break;
@@ -2189,14 +2333,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 ['pointerdown','touchstart','keydown'].forEach(ev => { window.addEventListener(ev, () => Audio.resume(), { once: true, passive: true }); });
 
 /* =====================================================================
-   10. SERVICE WORKER & BOOT
+   11. BOOT
    ===================================================================== */
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW registration failed:', err));
-  });
-}
-
 let introDone = false;
 function dismissIntro() { if(introDone)return; introDone=true; const intro=document.getElementById('intro'); intro.classList.add('gone'); setTimeout(()=>{ intro.style.display='none'; }, 950); Audio.resume(); }
 document.getElementById('introSkip').addEventListener('click', (e)=>{ e.stopPropagation(); dismissIntro(); });
