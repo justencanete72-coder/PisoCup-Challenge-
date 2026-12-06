@@ -288,6 +288,7 @@
   .screen.active{display:flex;animation:fadeIn .26s ease both;}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
   #screen-game{background:none;padding:0;pointer-events:none;}
+  #screen-mp-game{background:none;padding:0;pointer-events:none;}
 
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex:0 0 auto;}
   .topbar h2{font-size:15px;letter-spacing:2px;font-weight:800;color:#dbe6f7;text-transform:uppercase;}
@@ -1234,7 +1235,7 @@
     <div class="mp-lobby">
       
       <!-- Create Room -->
-      <div class="mp-card">
+      <div class="mp-card" id="mpCreateCard">
         <div class="mp-title">Host a Match</div>
         <div class="mp-desc">Create a room and share the code with a friend.</div>
         <button class="btn primary" id="btnCreateRoom">CREATE ROOM</button>
@@ -1246,7 +1247,7 @@
       </div>
 
       <!-- Join Room -->
-      <div class="mp-card">
+      <div class="mp-card" id="mpJoinCard">
         <div class="mp-title">Join a Match</div>
         <div class="mp-desc">Enter the 6-digit code from your friend.</div>
         <input type="text" id="joinRoomCode" class="mp-input" maxlength="6" placeholder="XXXXXX">
@@ -2356,7 +2357,7 @@ function openCommunity() {
 let currentRoomId = null;
 let roomUnsubscribe = null;
 let isHost = false;
-let mpState = { hostScore: 0, guestScore: 0, turn: 'host' }; // For tracking locally
+let mpState = { hostScore: 0, guestScore: 0 };
 
 function generateRoomCode() {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -2379,6 +2380,7 @@ async function createRoom() {
 
     document.getElementById('roomCodeDisplay').textContent = code;
     document.getElementById('roomCreatedArea').style.display = 'block';
+    document.getElementById('mpJoinCard').style.display = 'none';
     document.getElementById('btnCreateRoom').style.display = 'none';
     showToast("Room created! Waiting for opponent...", "success");
     
@@ -2431,12 +2433,10 @@ function listenToRoom(code) {
     const data = docSnap.data();
     
     if (data.status === 'ready' && data.guestId) {
-      // Start game
       showScreen('screen-mp-game');
-      document.getElementById('mpStatus').textContent = "Both players ready! Starting...";
+      document.getElementById('mpStatus').textContent = `${data.hostName} vs ${data.guestName} | First to 5`;
+      document.getElementById('mpScoreDisplay').textContent = `${mpState.hostScore} - ${mpState.guestScore}`;
       
-      // For now, let's just show a "Pass and Play" mode where both players take turns locally
-      // In a real multiplayer, we would use the database state to sync turns
       setTimeout(() => {
         startLocalMPRound(data.hostName, data.guestName);
       }, 1000);
@@ -2448,14 +2448,10 @@ function startLocalMPRound(hostName, guestName) {
   document.getElementById('mpStatus').textContent = `${hostName} vs ${guestName} | First to 5`;
   document.getElementById('mpScoreDisplay').textContent = `${mpState.hostScore} - ${mpState.guestScore}`;
   
-  // For now, we just start a normal round and see who taps first locally
-  // In the next update, we'll sync the taps via Firebase
   startRoundMP();
 }
 
 async function startRoundMP() {
-  // We'll reuse the standard round logic but hook the result differently
-  // This is a simplified local version to show the UI is working
   const token = ++runToken;
   paused = false;
   
@@ -2467,7 +2463,7 @@ async function startRoundMP() {
   coin.rotation.set(0, 0, 0);
   coin.scale.set(1, 1, 1);
   
-  const cfg = getConfig('medium', 1); // Fixed medium difficulty for MP
+  const cfg = getConfig('medium', 1);
   
   state.phase = 'preview';
   setPromptMP('👀 Watch where the PISO is!', true);
@@ -2505,7 +2501,6 @@ async function chooseCupMP(idx) {
   const correct = (idx === state.coinCup);
   vibrate(correct ? [16, 40, 16] : 60);
   
-  // Simplified reveal for MP
   const chosenCup = cups[idx];
   const coinCup = cups[state.coinCup];
   
@@ -2521,7 +2516,7 @@ async function chooseCupMP(idx) {
       coin.position.y = COIN_Y + 1.10 * e;
     });
     coin.position.y = COIN_Y + 1.10;
-    mpState.hostScore++; // Assume host point for now
+    mpState.hostScore++;
   } else {
     if (save.sound) Audio.play('wrong');
     mpState.guestScore++;
@@ -2545,7 +2540,7 @@ function leaveMp() {
   }
   currentRoomId = null;
   roomUnsubscribe = null;
-  mpState = { hostScore: 0, guestScore: 0, turn: 'host' };
+  mpState = { hostScore: 0, guestScore: 0 };
   goMenu();
 }
 
