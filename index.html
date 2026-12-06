@@ -667,6 +667,13 @@
     box-shadow:0 4px 10px rgba(247,190,60,.3);
   }
   .chat-send:active{transform:scale(.92);}
+  .connection-status {
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:#4ade80; box-shadow:0 0 8px #4ade80;
+  }
+  .connection-status.offline {
+    background:#f43f5e; box-shadow:0 0 8px #f43f5e;
+  }
 
   /* ============ LEADERBOARD ============ */
   .lb-tabs{
@@ -1296,7 +1303,10 @@
       <div class="chat-container">
         <div class="chat-header">
           <span>💬 Global Chat</span>
-          <span class="community-badge" style="font-size:8px; padding:2px 6px;">LIVE</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="chatStatus" class="connection-status"></span>
+            <span class="community-badge" style="font-size:8px; padding:2px 6px;">LIVE</span>
+          </div>
         </div>
         <div class="chat-messages" id="chatMessages">
           <!-- Messages will be injected here -->
@@ -2159,6 +2169,7 @@ function initChat() {
   const messagesEl = document.getElementById('chatMessages');
   const inputEl = document.getElementById('chatInput');
   const sendBtn = document.getElementById('chatSendBtn');
+  const statusEl = document.getElementById('chatStatus');
 
   if (!messagesEl || !inputEl || !sendBtn) return;
 
@@ -2168,6 +2179,8 @@ function initChat() {
   
   chatUnsubscribe = onSnapshot(q, (snapshot) => {
     messagesEl.innerHTML = '';
+    if (statusEl) statusEl.className = 'connection-status';
+    
     if (snapshot.empty) {
       messagesEl.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:20px;">No messages yet. Say hello! 👋</div>`;
       return;
@@ -2206,6 +2219,7 @@ function initChat() {
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }, (error) => {
     console.error("Chat error:", error);
+    if (statusEl) statusEl.className = 'connection-status offline';
     messagesEl.innerHTML = `<div style="text-align:center;color:var(--red);font-size:12px;padding:20px;">Error loading messages. Check permissions.</div>`;
   });
 
