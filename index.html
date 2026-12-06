@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#05070a" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>Piso Cup Challenge</title>
+<link rel="manifest" href="/manifest.json" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -1004,6 +1005,42 @@
   }
   @keyframes pipPop{0%{transform:scale(1);}45%{transform:scale(1.55);}100%{transform:scale(1);}}
 
+  /* ============ VERIFIED BADGE & ROLE TAG ============ */
+  .verified-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    background: #3b82f6; /* Blue color */
+    color: white;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 900;
+    margin-left: 6px;
+    vertical-align: middle;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+  }
+  .role-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    margin-left: 6px;
+    vertical-align: middle;
+    text-transform: uppercase;
+  }
+  .role-owner {
+    background: #ef4444; /* Red color */
+    color: white;
+    border: 1px solid rgba(255,255,255,0.4);
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
+  }
+
   @media (max-width:380px){
     .brand-title{font-size:27px;}
     .brand-title span{font-size:18px;letter-spacing:5px;}
@@ -1387,11 +1424,11 @@
 <script type="module">
 import * as THREE from 'three';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // ==========================================
-// FIREBASE CONFIGURATION (Paste yours here)
+// FIREBASE CONFIGURATION
 // ==========================================
 const firebaseConfig = {
   apiKey: "AIzaSyBdiERztsmoa39YIHChk-Vvcau3cHffixM",
@@ -1562,19 +1599,15 @@ let currentUserData = null;
 onAuthStateChanged(auth, async (user) => {
   if (user) {
     currentUser = user;
-    // Fetch user role from Firestore
     const docRef = doc(db, "users", user.uid);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       currentUserData = docSnap.data();
-      // Update local profile name/avatar if not set
       if (currentUserData.name && !save.profile.name) {
         save.profile.name = currentUserData.name;
         renderProfileHeader();
       }
     } else {
-      // If no doc exists, create one (for normal users)
-      // Note: Rules block role/verified setting, so we only send name
       await setDoc(doc(db, "users", user.uid), {
         name: save.profile.name || "Player",
         avatar: save.profile.avatar || "🐱",
@@ -1589,30 +1622,20 @@ onAuthStateChanged(auth, async (user) => {
   updateUIBasedOnAuth();
 });
 
-// UI Update for Login/Logout
 function updateUIBasedOnAuth() {
-  const profileBar = document.getElementById('menuProfileBar');
   const menuName = document.getElementById('menuName');
   const menuMeta = document.getElementById('menuMeta');
   
   if (currentUser) {
-    // Logged in
     let nameDisplay = save.profile.name || currentUser.displayName || "Player";
     let badgeHTML = "";
-    
     if (currentUserData) {
-      if (currentUserData.verified) {
-        badgeHTML += `<span class="verified-badge" title="Verified">✓</span>`;
-      }
-      if (currentUserData.role === 'owner') {
-        badgeHTML += `<span class="role-tag role-owner">DEVELOPER</span>`;
-      }
+      if (currentUserData.verified) badgeHTML += `<span class="verified-badge" title="Verified">✓</span>`;
+      if (currentUserData.role === 'owner') badgeHTML += `<span class="role-tag role-owner">DEVELOPER</span>`;
     }
-    
     menuName.innerHTML = nameDisplay + " " + badgeHTML;
     menuMeta.textContent = currentUserData?.displayId ? `ID: #${currentUserData.displayId} · ${save.stats.wins} wins` : `${save.stats.wins} wins · Best streak ${save.stats.bestStreak}`;
   } else {
-    // Logged out
     menuName.textContent = "Guest Player";
     menuMeta.textContent = "Tap here to Login with Google";
   }
@@ -1629,14 +1652,10 @@ const Leaderboard = {
       if (!raw) { this.entries = []; return this.entries; }
       const parsed = JSON.parse(raw);
       this.entries = Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      this.entries = [];
-    }
+    } catch (e) { this.entries = []; }
     return this.entries;
   },
-  persist() {
-    try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(this.entries)); } catch (e) {}
-  },
+  persist() { try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(this.entries)); } catch (e) {} },
   submit() {
     if (!save.stats.score && !save.stats.bestStreak) return;
     this.load();
@@ -1966,11 +1985,11 @@ renderer.toneMapping = initialQuality.toneMapping;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x0a0e15, 13, 32);
 
-function makeSkyTexture() { /* Same as before */ const c=document.createElement('canvas'); c.width=32; c.height=128; const g=c.getContext('2d'); const grad=g.createLinearGradient(0,0,0,128); grad.addColorStop(0,'#1b2a3f'); grad.addColorStop(1,'#05070a'); g.fillStyle=grad; g.fillRect(0,0,32,128); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
-function makeEnvTexture() { /* Same as before */ const c=document.createElement('canvas'); c.width=256; c.height=128; const g=c.getContext('2d'); const grad=g.createLinearGradient(0,0,0,128); grad.addColorStop(0,'#5b7091'); grad.addColorStop(1,'#080a0e'); g.fillStyle=grad; g.fillRect(0,0,256,128); g.fillStyle='#fff0d0'; g.beginPath(); g.arc(65,28,22,0,Math.PI*2); g.fill(); const t=new THREE.CanvasTexture(c); t.mapping=THREE.EquirectangularReflectionMapping; t.colorSpace=THREE.SRGBColorSpace; return t; }
-function makeWoodTexture() { /* Same as before */ const c=document.createElement('canvas'); c.width=512; c.height=512; const g=c.getContext('2d'); g.fillStyle='#57341d'; g.fillRect(0,0,512,512); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3); t.colorSpace=THREE.SRGBColorSpace; return t; }
-function makeCoinFaceTexture() { /* Same as before */ const c=document.createElement('canvas'); c.width=256; c.height=256; const g=c.getContext('2d'); g.fillStyle='#8f6c14'; g.fillRect(0,0,256,256); g.fillStyle='#f0cf72'; g.beginPath(); g.arc(128,128,125,0,Math.PI*2); g.fill(); g.fillStyle='#694c10'; g.font='bold 105px Georgia'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('1',128,118); g.font='bold 28px Arial'; g.fillText('PISO',128,186); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
-function makeCoinSideTexture() { /* Same as before */ const c=document.createElement('canvas'); c.width=256; c.height=32; const g=c.getContext('2d'); g.fillStyle='#c9a227'; g.fillRect(0,0,256,32); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,1); t.colorSpace=THREE.SRGBColorSpace; return t; }
+function makeSkyTexture() { const c=document.createElement('canvas'); c.width=32; c.height=128; const g=c.getContext('2d'); const grad=g.createLinearGradient(0,0,0,128); grad.addColorStop(0,'#1b2a3f'); grad.addColorStop(1,'#05070a'); g.fillStyle=grad; g.fillRect(0,0,32,128); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
+function makeEnvTexture() { const c=document.createElement('canvas'); c.width=256; c.height=128; const g=c.getContext('2d'); const grad=g.createLinearGradient(0,0,0,128); grad.addColorStop(0,'#5b7091'); grad.addColorStop(1,'#080a0e'); g.fillStyle=grad; g.fillRect(0,0,256,128); g.fillStyle='#fff0d0'; g.beginPath(); g.arc(65,28,22,0,Math.PI*2); g.fill(); const t=new THREE.CanvasTexture(c); t.mapping=THREE.EquirectangularReflectionMapping; t.colorSpace=THREE.SRGBColorSpace; return t; }
+function makeWoodTexture() { const c=document.createElement('canvas'); c.width=512; c.height=512; const g=c.getContext('2d'); g.fillStyle='#57341d'; g.fillRect(0,0,512,512); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3); t.colorSpace=THREE.SRGBColorSpace; return t; }
+function makeCoinFaceTexture() { const c=document.createElement('canvas'); c.width=256; c.height=256; const g=c.getContext('2d'); g.fillStyle='#8f6c14'; g.fillRect(0,0,256,256); g.fillStyle='#f0cf72'; g.beginPath(); g.arc(128,128,125,0,Math.PI*2); g.fill(); g.fillStyle='#694c10'; g.font='bold 105px Georgia'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('1',128,118); g.font='bold 28px Arial'; g.fillText('PISO',128,186); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
+function makeCoinSideTexture() { const c=document.createElement('canvas'); c.width=256; c.height=32; const g=c.getContext('2d'); g.fillStyle='#c9a227'; g.fillRect(0,0,256,32); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,1); t.colorSpace=THREE.SRGBColorSpace; return t; }
 
 const coinFaceTex = makeCoinFaceTexture(), coinSideTex = makeCoinSideTexture(), woodTex = makeWoodTexture();
 const envSrcTex = makeEnvTexture();
@@ -2135,23 +2154,16 @@ function handleAction(act, el) {
 }
 
 document.addEventListener('click', e => {
-  // Handle Login Click
   if (e.target.closest('#menuProfileBar') && !currentUser) {
-    signInWithPopup(auth, provider).catch((error) => {
-      showToast("Login failed: " + error.message, "error");
-    });
+    signInWithPopup(auth, provider).catch((error) => { showToast("Login failed: " + error.message, "error"); });
     return;
   }
-
   const themeEl = e.target.closest('[data-theme]');
   if (themeEl) { applyTheme(themeEl.dataset.theme); persist(); if(save.sound)Audio.play('click'); return; }
-
   const lbTabEl = e.target.closest('[data-lb]');
   if (lbTabEl) { lbTab = lbTabEl.dataset.lb; renderLeaderboard(); if(save.sound)Audio.play('click'); return; }
-
   const avEl = e.target.closest('[data-avatar]');
   if (avEl) { pendingAvatar = avEl.dataset.avatar; pendingAvatarType = 'emoji'; $('editAvatar').innerHTML = pendingAvatar; renderAvatarChoices(); if(save.sound)Audio.play('click'); return; }
-  
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   Audio.resume();
@@ -2177,8 +2189,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 ['pointerdown','touchstart','keydown'].forEach(ev => { window.addEventListener(ev, () => Audio.resume(), { once: true, passive: true }); });
 
 /* =====================================================================
-   10. BOOT
+   10. SERVICE WORKER & BOOT
    ===================================================================== */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW registration failed:', err));
+  });
+}
+
 let introDone = false;
 function dismissIntro() { if(introDone)return; introDone=true; const intro=document.getElementById('intro'); intro.classList.add('gone'); setTimeout(()=>{ intro.style.display='none'; }, 950); Audio.resume(); }
 document.getElementById('introSkip').addEventListener('click', (e)=>{ e.stopPropagation(); dismissIntro(); });
